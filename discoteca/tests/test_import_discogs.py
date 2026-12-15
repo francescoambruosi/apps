@@ -98,3 +98,24 @@ def test_dati_persistono_su_file(tmp_path):
     conn = apri_database(p)
     assert len(cerca_copie(conn)) == 3
     assert release_senza_dettaglio(conn) == [7654321]
+
+
+def test_errore_su_pagina_elenco_non_solleva(db, tmp_path):
+    class ClientPaginaRotta(ClientFinto):
+        def pagina_collezione(self, pagina, per_pagina=100):
+            if pagina == 2:
+                raise ErroreDiscogs(429, "Too many requests")
+            return super().pagina_collezione(pagina, per_pagina)
+    esito = importa(db, ClientPaginaRotta(), tmp_path)
+    assert esito.interrotto and esito.copie_nuove == 2
+    assert "429" in esito.errori[0]
+    esito2 = importa(db, ClientFinto(), tmp_path)        # ripresa: completa senza duplicare
+    assert esito2.copie_nuove == 1 and len(cerca_copie(db)) == 3
+
+
+def test_errore_sui_campi_non_solleva(db, tmp_path):
+    class ClientCampiRotti(ClientFinto):
+        def campi_collezione(self):
+            raise ErroreDiscogs(401, "You must authenticate to access this resource.")
+    esito = importa(db, ClientCampiRotti(), tmp_path)
+    assert esito.interrotto and "401" in esito.errori[0] and esito.copie_nuove == 0

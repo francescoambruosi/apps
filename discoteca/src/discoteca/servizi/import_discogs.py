@@ -41,7 +41,12 @@ def importa_collezione(conn, client, cartella_dati: Path,
                        fermati: Callable[[], bool] = lambda: False,
                        riduttore=riduci_copertina) -> EsitoImport:
     esito = EsitoImport()
-    campi = campi_da_json(client.campi_collezione())
+    try:
+        campi = campi_da_json(client.campi_collezione())
+    except ErroreDiscogs as e:
+        esito.errori.append(f"campi della collezione: {e}")
+        esito.interrotto = True
+        return esito
 
     # Fase elenco: una transazione per pagina.
     pagina, pagine = 1, 1
@@ -49,7 +54,14 @@ def importa_collezione(conn, client, cartella_dati: Path,
         if fermati():
             esito.interrotto = True
             return esito
-        dati = client.pagina_collezione(pagina)
+        try:
+            dati = client.pagina_collezione(pagina)
+        except ErroreDiscogs as e:
+            # Le pagine già lette sono salvate: la prossima esecuzione riprende da capo
+            # senza duplicare (le copie già presenti vengono saltate).
+            esito.errori.append(f"pagina {pagina} della collezione: {e}")
+            esito.interrotto = True
+            return esito
         pagine = dati.get("pagination", {}).get("pages", 1)
         with conn:
             for voce in dati.get("releases", []):
