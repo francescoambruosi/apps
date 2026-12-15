@@ -1,0 +1,3 @@
+# Ritorni a capo degli script di avvio, qualunque sia il sistema che scarica il progetto
+*.bat text eol=crlf
+*.command text eol=lf

@@ -215,12 +215,13 @@ def copie_per_barcode(conn, codice: str) -> list[int]:
 def _query_fts(testo: str) -> str:
     """Ogni parola diventa un prefisso tra virgolette: 'battiato citta' → '"battiato"* "citta"*'."""
     parole = [p.replace('"', "") for p in testo.split()]
-    return " ".join(f'"{p}"*' for p in parole if p)
+    # Le parole senza lettere né cifre non cercano nulla: si scartano.
+    return " ".join(f'"{p}"*' for p in parole if any(ch.isalnum() for ch in p))
 
 
 def cerca_copie(conn, testo: str = "", formati: list[str] | None = None,
                 stato_discogs: str | None = None, includi_cestino: bool = False,
-                limite: int | None = None) -> list[sqlite3.Row]:
+                limite: int | None = None, cartella_discogs: int | None = None) -> list[sqlite3.Row]:
     condizioni, parametri = [], []
     fts = _query_fts(testo)
     if fts:
@@ -233,13 +234,16 @@ def cerca_copie(conn, testo: str = "", formati: list[str] | None = None,
     if stato_discogs:
         condizioni.append("c.stato_discogs = ?")
         parametri.append(stato_discogs)
+    if cartella_discogs is not None:
+        condizioni.append("c.discogs_folder_id = ?")
+        parametri.append(cartella_discogs)
     if not includi_cestino:
         condizioni.append("c.eliminato_il is null")
     where = ("where " + " and ".join(condizioni)) if condizioni else ""
     sql = f"""
         select c.id as copia_id, r.id as release_id, r.artisti_testo, r.titolo, r.anno,
                (select f.nome from formato f where f.release_id=r.id order by f.posizione limit 1) as formato,
-               c.scaffale, c.stato_discogs,
+               c.scaffale, c.stato_discogs, c.errore_discogs, c.eliminato_il,
                (select i.percorso_locale from immagine i where i.release_id=r.id
                   and i.percorso_locale is not null order by i.posizione limit 1) as percorso_copertina
         from copia c join release r on r.id=c.release_id
@@ -249,6 +253,12 @@ def cerca_copie(conn, testo: str = "", formati: list[str] | None = None,
         sql += " limit ?"
         parametri.append(limite)
     return conn.execute(sql, parametri).fetchall()
+
+
+def cartelle_usate(conn) -> list[int]:
+    return [r[0] for r in conn.execute(
+        """select distinct discogs_folder_id from copia where discogs_folder_id is not null
+           and eliminato_il is null order by 1""")]
 
 
 def release_senza_dettaglio(conn) -> list[int]:
