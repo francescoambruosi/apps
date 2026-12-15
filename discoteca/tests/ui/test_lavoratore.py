@@ -49,3 +49,18 @@ def test_avanzamento_e_thread(qapp):
 def test_attendi_tutti(qapp):
     esegui(lambda: None)
     assert attendi_tutti(3000) is True
+
+
+def test_collegare_dopo_esegui_non_perde_il_risultato(qapp):
+    # Il lavoro finisce prima che il chiamante colleghi lo slot: il risultato deve arrivare lo stesso.
+    import time
+    l = esegui(lambda: "presto")
+    time.sleep(0.2)
+    assert aspetta(l, "finito") == ["presto"]
+
+
+def test_attendi_tutti_avvia_anche_i_lavori_in_attesa(qapp):
+    fatto = []
+    esegui(lambda: fatto.append(1))
+    assert attendi_tutti(3000) is True
+    assert fatto == [1]

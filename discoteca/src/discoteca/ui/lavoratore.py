@@ -2,15 +2,18 @@
 
 I segnali vivono in un QObject creato nel thread dell'interfaccia: le emissioni dal
 thread di lavoro arrivano in coda e gli slot girano nel thread principale.
+L'avvio è rimandato al giro successivo del ciclo eventi: così il chiamante può collegare
+gli slot dopo esegui() senza perdere emissioni troppo rapide.
 """
 from __future__ import annotations
 
 import inspect
 from typing import Callable
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 _vivi: set["Lavoro"] = set()
+_in_attesa: list["_Esecutore"] = []
 
 
 class Lavoro(QObject):
@@ -47,9 +50,20 @@ def esegui(funzione: Callable, *args, **kw) -> Lavoro:
     lavoro.fallito.connect(lambda _: _vivi.discard(lavoro))
     if _accetta_avanzamento(funzione) and "avanzamento" not in kw:
         kw["avanzamento"] = lavoro.avanzamento.emit
-    QThreadPool.globalInstance().start(_Esecutore(lavoro, funzione, args, kw))
+    esecutore = _Esecutore(lavoro, funzione, args, kw)
+    _in_attesa.append(esecutore)
+    QTimer.singleShot(0, lambda: _avvia(esecutore))
     return lavoro
 
 
+def _avvia(esecutore: "_Esecutore") -> None:
+    if esecutore in _in_attesa:
+        _in_attesa.remove(esecutore)
+        QThreadPool.globalInstance().start(esecutore)
+
+
 def attendi_tutti(ms: int = 5000) -> bool:
+    """Avvia i lavori ancora in attesa e aspetta che finiscano tutti (es. alla chiusura)."""
+    for esecutore in list(_in_attesa):
+        _avvia(esecutore)
     return QThreadPool.globalInstance().waitForDone(ms)
