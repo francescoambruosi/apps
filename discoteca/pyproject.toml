@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "discoteca"
+version = "0.1.0"
+description = "Catalogo locale di vinili, CD e cassette con integrazione Discogs"
+requires-python = ">=3.12"
+dependencies = ["requests", "PySide6>=6.8"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+discoteca = ["db/*.sql"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["lento: test di prestazioni"]
