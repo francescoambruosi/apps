@@ -140,3 +140,24 @@ def release_da_musicbrainz(j: dict) -> ReleaseDati:
         json_fonte=json.dumps(j, ensure_ascii=False),
         mbid=j.get("id"),
     )
+
+
+def release_provvisoria(basic_information: dict) -> ReleaseDati:
+    """Release minima dall'elenco della collezione, in attesa del dettaglio.
+
+    json_fonte resta None: è il segnale che il dettaglio va ancora scaricato.
+    """
+    b = basic_information
+    return ReleaseDati(
+        titolo=b.get("title", ""),
+        artisti=_artisti(b.get("artists")),
+        anno=_intero(b.get("year")),
+        etichette=_etichette(b.get("labels")),
+        formati=_formati(b.get("formats")),
+        generi=list(b.get("genres") or []),
+        stili=list(b.get("styles") or []),
+        fonte="discogs",
+        json_fonte=None,
+        discogs_id=_intero(b.get("id")),
+        discogs_master_id=_intero(b.get("master_id")),
+    )
