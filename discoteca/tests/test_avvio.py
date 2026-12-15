@@ -26,7 +26,14 @@ def test_script_di_avvio():
     assert b"\n" not in bat_file.read_bytes().replace(b"\r\n", b"")
     testo = mac.read_text(encoding="utf-8")
     assert testo.startswith("#!/bin/bash") and "-m discoteca" in testo and "--verifica" in testo
-    assert mac.stat().st_mode & stat.S_IXUSR
+    # Il permesso che conta è quello registrato in git, che arriva al Mac con il download
+    # (Windows non ha il permesso "eseguibile" sui file, quindi lì non si può leggerlo dal disco).
+    modo = subprocess.run(["git", "ls-files", "-s", "scripts/avvia_macos.command"], cwd=RADICE,
+                          capture_output=True, text=True).stdout.split()
+    if modo:
+        assert modo[0] == "100755"
+    else:
+        assert mac.stat().st_mode & stat.S_IXUSR
 
 
 def test_leggimi():
