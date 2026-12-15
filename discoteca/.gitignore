@@ -3,3 +3,4 @@ __pycache__/
 *.sqlite
 *.egg-info/
 .superpowers/
+tests/fixture/reali/
