@@ -107,3 +107,36 @@ def copia_da_voce_collezione(voce: dict, campi: CampiCollezione) -> CopiaDati:
         valutazione=_intero(voce.get("rating")),
         aggiunto_il=voce.get("date_added") or "",
     )
+
+
+# --- MusicBrainz -----------------------------------------------------------
+
+FORMATI_MB = {
+    "CD": "CD", "Cassette": "Cassette",
+    '12" Vinyl': "Vinyl", '10" Vinyl': "Vinyl", '7" Vinyl': "Vinyl", "Vinyl": "Vinyl",
+}
+
+
+def release_da_musicbrainz(j: dict) -> ReleaseDati:
+    data = j.get("date") or ""
+    artisti = [ArtistaRif(nome=a.get("name") or a.get("artist", {}).get("name", ""),
+                          join=(a.get("joinphrase") or "").strip())
+               for a in j.get("artist-credit") or []]
+    etichette = [EtichettaRif(nome=(li.get("label") or {}).get("name", ""),
+                              catno=li.get("catalog-number") or "")
+                 for li in j.get("label-info") or []]
+    formati = [Formato(nome=FORMATI_MB.get(m.get("format") or "", m.get("format") or ""))
+               for m in j.get("media") or [] if m.get("format")]
+    identificativi = [Identificativo("Barcode", j["barcode"])] if j.get("barcode") else []
+    return ReleaseDati(
+        titolo=j.get("title", ""),
+        artisti=artisti,
+        anno=_intero(data[:4]),
+        paese=j.get("country") or None,
+        etichette=etichette,
+        formati=formati,
+        identificativi=identificativi,
+        fonte="musicbrainz",
+        json_fonte=json.dumps(j, ensure_ascii=False),
+        mbid=j.get("id"),
+    )

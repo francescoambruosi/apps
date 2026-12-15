@@ -1,0 +1,129 @@
+{
+ "created": "2026-12-15T13:09:21.962Z",
+ "count": 2,
+ "offset": 0,
+ "releases": [
+  {
+   "id": "08de4d9d-daa4-471e-b222-8d1ea53cf6db",
+   "score": 100,
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "artist-credit-id": "ade82d59-d069-3252-8f91-612de8fef884",
+   "count": 1,
+   "title": "DJ-Kicks: Vikter Duplaix",
+   "status": "Official",
+   "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+   },
+   "artist-credit": [
+    {
+     "name": "Vikter Duplaix",
+     "artist": {
+      "id": "59e8c378-08ae-4406-9213-2bc5f918557a",
+      "name": "Vikter Duplaix",
+      "sort-name": "Duplaix, Vikter"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "07e9b3b6-5597-31ae-ab09-eb796d297532",
+    "type-id": "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "title": "DJ-Kicks: Vikter Duplaix",
+    "primary-type": "Album",
+    "secondary-types": [
+     "Compilation",
+     "DJ-mix"
+    ],
+    "secondary-type-ids": [
+     "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+     "0d47f47a-3fe5-3d69-ac9d-d566c23968bf"
+    ]
+   },
+   "date": "2002-01-28",
+   "country": "DE",
+   "release-events": [
+    {
+     "date": "2002-01-28",
+     "area": {
+      "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
+      "name": "Germany",
+      "sort-name": "Germany",
+      "iso-3166-1-codes": [
+       "DE"
+      ]
+     }
+    }
+   ],
+   "barcode": "730003711527",
+   "asin": "B00005UE67",
+   "label-info": [
+    {
+     "catalog-number": "!K7115CD",
+     "label": {
+      "id": "893364ff-1830-4694-833d-93751f14f984",
+      "name": "!K7"
+     }
+    }
+   ],
+   "track-count": 20,
+   "media": [
+    {
+     "id": "9e68062d-47c2-3427-bbea-2e68cc067b50",
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 20
+    }
+   ]
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "score": 90,
+   "title": "Bollicine",
+   "status": "Official",
+   "date": "1983-03",
+   "country": "IT",
+   "barcode": "8012345678906",
+   "artist-credit": [
+    {
+     "name": "Vasco Rossi",
+     "joinphrase": " feat. ",
+     "artist": {
+      "id": "a1",
+      "name": "Vasco Rossi",
+      "sort-name": "Rossi, Vasco"
+     }
+    },
+    {
+     "name": "Ospite",
+     "artist": {
+      "id": "a2",
+      "name": "Ospite",
+      "sort-name": "Ospite"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "CGD 20345",
+     "label": {
+      "id": "l1",
+      "name": "Carosello"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "12\" Vinyl",
+     "disc-count": 0,
+     "track-count": 8
+    },
+    {
+     "format": "Cassette",
+     "track-count": 8
+    }
+   ],
+   "track-count": 8
+  }
+ ]
+}
