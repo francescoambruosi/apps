@@ -7,3 +7,5 @@ tests/fixture/reali/
 build/
 dist/
 *.spec
+.venv-costruzione/
+Discoteca-*.zip

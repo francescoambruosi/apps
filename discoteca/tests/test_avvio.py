@@ -48,3 +48,13 @@ def test_argomenti_sconosciuti_ignorati(tmp_path, monkeypatch):
     monkeypatch.setenv("DISCOTECA_DATI", str(tmp_path))
     assert main(["--verifica", "-psn_0_12345"]) == 0
     assert (tmp_path / "discoteca.sqlite").exists()
+
+
+def test_script_di_costruzione_macos():
+    script = RADICE / "scripts" / "costruisci_macos.command"
+    testo = script.read_text(encoding="utf-8")
+    assert testo.startswith("#!/bin/bash")
+    assert "pyinstaller==6.22.3" in testo and "--verifica" in testo and "pytest" in testo
+    modo = subprocess.run(["git", "ls-files", "-s", "scripts/costruisci_macos.command"], cwd=RADICE,
+                          capture_output=True, text=True).stdout.split()
+    assert modo and modo[0] == "100755"

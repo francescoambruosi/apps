@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - nome: macOS-AppleSilicon
-            sistema: macos-15
+            sistema: macos-latest
           - nome: macOS-Intel
             sistema: macos-15-intel
           - nome: Windows
