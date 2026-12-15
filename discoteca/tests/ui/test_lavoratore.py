@@ -64,3 +64,12 @@ def test_attendi_tutti_avvia_anche_i_lavori_in_attesa(qapp):
     esegui(lambda: fatto.append(1))
     assert attendi_tutti(3000) is True
     assert fatto == [1]
+
+
+def test_almeno_quattro_thread(qapp):
+    # Import e invio della coda occupano un thread a lungo: la ricerca non deve restare in fila.
+    from PySide6.QtCore import QThreadPool
+    QThreadPool.globalInstance().setMaxThreadCount(1)
+    esegui(lambda: None)
+    assert QThreadPool.globalInstance().maxThreadCount() >= 4
+    attendi_tutti(3000)

@@ -22,10 +22,11 @@ class Archivio:
         """La connessione del thread corrente (creata al primo uso)."""
         conn = getattr(self._locale, "conn", None)
         if conn is None:
-            conn = apri_database(self.percorso_db)
-            self._locale.conn = conn
+            # Aperture in serie: su un database nuovo lo schema va creato una volta sola.
             with self._blocco:
+                conn = apri_database(self.percorso_db)
                 self._tutte.append(conn)
+            self._locale.conn = conn
         return conn
 
     def chiudi_tutte(self) -> None:

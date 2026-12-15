@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 _vivi: set["Lavoro"] = set()
 _in_attesa: list["_Esecutore"] = []
+MINIMO_THREAD = 4
 
 
 class Lavoro(QObject):
@@ -50,6 +51,10 @@ def esegui(funzione: Callable, *args, **kw) -> Lavoro:
     lavoro.fallito.connect(lambda _: _vivi.discard(lavoro))
     if _accetta_avanzamento(funzione) and "avanzamento" not in kw:
         kw["avanzamento"] = lavoro.avanzamento.emit
+    pool = QThreadPool.globalInstance()
+    if pool.maxThreadCount() < MINIMO_THREAD:
+        # i lavori sono quasi tutti attese di rete: più thread dei core non pesano
+        pool.setMaxThreadCount(MINIMO_THREAD)
     esecutore = _Esecutore(lavoro, funzione, args, kw)
     _in_attesa.append(esecutore)
     QTimer.singleShot(0, lambda: _avvia(esecutore))
