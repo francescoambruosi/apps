@@ -104,7 +104,8 @@ def _esegui(conn, client, campi, cartella_predefinita, op) -> str:
         _aggiorna(conn, client, campi, dati, cid)
     elif op["tipo"] == "rimuovi":
         copia = leggi_copia(conn, cid)
-        _rimuovi(conn, client, cid, copia["discogs_folder_id"], _release_discogs_id(conn, copia))
+        release_discogs_id = dati.get("release_discogs_id") or _release_discogs_id(conn, copia)
+        _rimuovi(conn, client, cid, copia["discogs_folder_id"], release_discogs_id)
         return "non_su_discogs"
     elif op["tipo"] == "cambia_edizione":
         if op["fase"] == 0:

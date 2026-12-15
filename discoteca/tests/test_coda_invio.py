@@ -141,3 +141,13 @@ def test_operazioni_successive_della_stessa_copia_attendono(db):
     esito = elabora_coda(db, c, CAMPI, 1)
     assert (esito.riuscite, esito.fallite) == (0, 1)
     assert [x[0] for x in c.chiamate] == ["aggiungi"]
+
+
+def test_rimuovi_usa_la_release_indicata_nei_dati(db):
+    rid_mb = salva_release(db, ReleaseDati(titolo="Solo MB", fonte="musicbrainz", mbid="m"))
+    cid = inserisci_copia(db, rid_mb, CopiaDati(aggiunto_il="x", discogs_instance_id=9000,
+                                                discogs_folder_id=1), "da_rimuovere")
+    accoda(db, cid, "rimuovi", {"release_discogs_id": 111})
+    c = ClientFinto()
+    elabora_coda(db, c, CAMPI, 1)
+    assert c.chiamate == [("rimuovi", 1, 111, 9000)]
