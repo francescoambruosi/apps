@@ -20,7 +20,10 @@ def cartella_dati() -> Path:
         p = Path(os.environ["DISCOTECA_DATI"])
     else:
         from PySide6.QtCore import QStandardPaths
-        p = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "Discoteca"
+        # GenericDataLocation non dipende dal nome dell'applicazione Qt: la cartella è la
+        # stessa con o senza finestre (Windows: AppData\Local\Discoteca; macOS:
+        # ~/Library/Application Support/Discoteca).
+        p = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)) / "Discoteca"
     p.mkdir(parents=True, exist_ok=True)
     return p
 

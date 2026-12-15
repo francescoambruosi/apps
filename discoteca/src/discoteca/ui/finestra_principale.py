@@ -37,6 +37,7 @@ from discoteca.ui.scheda import Scheda
 log = logging.getLogger(__name__)
 
 LARGHEZZE_INIZIALI = [220, 640, 520]
+LARGHEZZE_COLONNE = {0: 56, 3: 52, 4: 80, 5: 72, 6: 110}  # copertina, anno, formato, scaffale, Discogs
 
 
 def _chiedi_si_no(genitore, testo: str) -> bool:
@@ -91,9 +92,14 @@ class FinestraPrincipale(QMainWindow):
         self.tabella.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tabella.verticalHeader().hide()
         self.tabella.verticalHeader().setDefaultSectionSize(52)
-        self.tabella.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.tabella.setColumnWidth(0, 56)
-        self.tabella.setColumnWidth(1, 200)
+        # Colonne corte a larghezza fissa, Artista e Titolo si dividono il resto
+        # ("adatta al contenuto" con 10.000 righe sarebbe lento).
+        intestazione = self.tabella.horizontalHeader()
+        for colonna, larghezza in LARGHEZZE_COLONNE.items():
+            intestazione.setSectionResizeMode(colonna, QHeaderView.ResizeMode.Interactive)
+            self.tabella.setColumnWidth(colonna, larghezza)
+        for colonna in (1, 2):
+            intestazione.setSectionResizeMode(colonna, QHeaderView.ResizeMode.Stretch)
         self.tabella.selectionModel().currentRowChanged.connect(self._riga_cambiata)
         self.scheda = Scheda()
 
