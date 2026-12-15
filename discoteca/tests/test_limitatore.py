@@ -20,3 +20,26 @@ def test_intervallo_minimo():
     o.t += 0.3
     lim.attendi()
     assert o.dormite == [0.7]
+
+
+def test_thread_contemporanei_rispettano_la_distanza():
+    # Import, invio della coda e ricerca usano lo stesso client da thread diversi.
+    import threading
+    import time
+    lim = Limitatore(60, intervallo_minimo=0.2)
+    via = threading.Barrier(4)
+    istanti = []
+
+    def chiama():
+        via.wait()
+        lim.attendi()
+        istanti.append(time.monotonic())
+
+    thread = [threading.Thread(target=chiama) for _ in range(4)]
+    for t in thread:
+        t.start()
+    for t in thread:
+        t.join(10)
+    istanti.sort()
+    distanze = [b - a for a, b in zip(istanti, istanti[1:])]
+    assert min(distanze) >= 0.19, distanze

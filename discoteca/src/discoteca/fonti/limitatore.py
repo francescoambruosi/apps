@@ -1,6 +1,7 @@
 """Limitatore di frequenza: finestra scorrevole di 60 s più distanza minima tra chiamate."""
 from __future__ import annotations
 
+import threading
 import time
 from collections import deque
 
@@ -13,9 +14,16 @@ class Limitatore:
         self.orologio = orologio
         self.dormi = dormi
         self._istanti: deque[float] = deque()
+        # Un chiamante alla volta: chi aspetta tiene il blocco, così i thread che usano
+        # lo stesso client (import, coda, ricerca) si mettono in fila invece di partire insieme.
+        self._blocco = threading.Lock()
 
     def attendi(self) -> None:
         """Blocca finché la prossima chiamata è consentita, poi la registra."""
+        with self._blocco:
+            self._attendi()
+
+    def _attendi(self) -> None:
         ora = self.orologio()
         attesa = 0.0
         if self._istanti and self.intervallo_minimo:
