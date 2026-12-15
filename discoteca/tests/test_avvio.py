@@ -1,0 +1,35 @@
+import os
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+RADICE = Path(__file__).parent.parent
+
+
+def test_verifica_crea_archivio_senza_finestre(tmp_path):
+    env = {**os.environ, "DISCOTECA_DATI": str(tmp_path)}
+    env.pop("QT_QPA_PLATFORM", None)   # niente display: se aprisse una finestra fallirebbe
+    r = subprocess.run([sys.executable, "-m", "discoteca", "--verifica"], env=env, cwd=RADICE,
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "discoteca.sqlite").exists()
+    assert "pronta" in r.stdout
+
+
+def test_script_di_avvio():
+    bat_file = RADICE / "scripts" / "avvia_windows.bat"
+    bat = bat_file.read_text(encoding="utf-8")
+    mac = RADICE / "scripts" / "avvia_macos.command"
+    assert "-m discoteca" in bat and "--verifica" in bat
+    assert b"\r\n" in bat_file.read_bytes()            # cmd.exe vuole i ritorni a capo Windows
+    assert b"\n" not in bat_file.read_bytes().replace(b"\r\n", b"")
+    testo = mac.read_text(encoding="utf-8")
+    assert testo.startswith("#!/bin/bash") and "-m discoteca" in testo and "--verifica" in testo
+    assert mac.stat().st_mode & stat.S_IXUSR
+
+
+def test_leggimi():
+    t = (RADICE / "LEGGIMI.md").read_text(encoding="utf-8")
+    for parola in ("python.org", "token", "Apri", "lettore", "backup", "AppData"):
+        assert parola in t, parola

@@ -122,3 +122,21 @@ def test_prestazioni_10000(db):
     print(f"ricerca {dt1*1000:.0f} ms, elenco {dt2*1000:.0f} ms")
     assert dt1 < 0.2, dt1
     assert dt2 < 0.2, dt2
+
+
+def test_ricerca_solo_punteggiatura_restituisce_tutto(db):
+    for t in ("A", "B"):
+        inserisci_copia(db, salva_release(db, release_con(titolo=t)), copia_vuota(), "sincronizzato")
+    tutte = [r["copia_id"] for r in cerca_copie(db)]
+    for q in ("*", "-", "(", " ^ "):
+        assert [r["copia_id"] for r in cerca_copie(db, q)] == tutte
+
+
+def test_filtro_cartella_e_cartelle_usate(db):
+    from discoteca.db.repository import cartelle_usate
+    a = inserisci_copia(db, salva_release(db, release_con(titolo="A")), copia_vuota(discogs_folder_id=1), "sincronizzato")
+    b = inserisci_copia(db, salva_release(db, release_con(titolo="B")), copia_vuota(discogs_folder_id=5), "sincronizzato")
+    inserisci_copia(db, salva_release(db, release_con(titolo="C")), copia_vuota(), "non_su_discogs")
+    assert [r["copia_id"] for r in cerca_copie(db, cartella_discogs=5)] == [b]
+    assert cartelle_usate(db) == [1, 5]
+    assert cerca_copie(db, cartella_discogs=1)[0]["errore_discogs"] is None
