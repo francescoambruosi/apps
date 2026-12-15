@@ -1,4 +1,7 @@
-"""Finestra "Nuovo disco": ricerca per codice o testo, scelta dell'edizione.
+"""Finestra "Nuovo disco": ricerca, scelta dell'edizione, dati della copia, salvataggio.
+
+Pagina 1: ricerca e candidati. Pagina 2: riassunto dell'edizione e modulo della copia,
+con "Salva", "Salva e nuovo" (Ctrl+Invio, tiene scaffale/stati/valuta) e "Indietro".
 
 Il lettore ottico si comporta come una tastiera velocissima: digita il codice e preme
 Invio. Per questo il focus resta sempre nel campo codice:
@@ -14,25 +17,32 @@ import logging
 
 import requests
 from PySide6.QtCore import QEvent, QEventLoop, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
+from PySide6.QtGui import QBrush, QColor, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QPushButton, QVBoxLayout,
+    QListWidgetItem, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from discoteca.db.repository import adesso
 from discoteca.fonti.discogs import USER_AGENT
-from discoteca.fonti.mappatura import release_da_musicbrainz
-from discoteca.modelli import ReleaseDati
+from discoteca.fonti.mappatura import campi_da_json, release_da_musicbrainz
+from discoteca.modelli import CopiaDati, ReleaseDati
+from discoteca.servizi.coda_invio import elabora_coda
 from discoteca.servizi.inserimento import (
-    Candidato, EsitoRicerca, cerca_candidati, compatibile, dettaglio_candidato,
+    Candidato, EsitoRicerca, cerca_candidati, compatibile, dettaglio_candidato, salva_nuovo_disco,
 )
+from discoteca.ui.manuale import DialogoManuale
 from discoteca.ui.lavoratore import esegui
 from discoteca.ui.modello_elenco import segnaposto
+from discoteca.ui.modulo_copia import ModuloCopia
 from discoteca.ui.testi import etichetta_formato
 
 log = logging.getLogger(__name__)
 
 LATO_MINIATURA = 96
+LATO_RIASSUNTO = 160
+ATTESA_COPERTINA_MS = 10000
+CAMPI_LOCALI = ("scaffale", "prezzo_pagato", "valuta", "data_acquisto", "luogo_acquisto")
 VERDE = QColor("#d8f0d8")
 GRIGIO = QColor("#e6e6e6")
 NOMI_FONTE = {"discogs": "Discogs", "musicbrainz": "MusicBrainz"}
@@ -59,9 +69,11 @@ def scarica_http(url: str) -> bytes | None:
 
 class FinestraNuovoDisco(QDialog):
     edizione_scelta = Signal(object)
+    disco_salvato = Signal(int)
+    coda_elaborata = Signal(object)
 
     def __init__(self, archivio, discogs, mb, genitore=None, *, solo_scelta: bool = False,
-                 scarica_immagine=scarica_http):
+                 cartella_nuovi: int = 1, scarica_immagine=scarica_http):
         super().__init__(genitore)
         self.setWindowTitle("Nuovo disco")
         self.resize(760, 640)
@@ -69,6 +81,7 @@ class FinestraNuovoDisco(QDialog):
         self.discogs = discogs if discogs is not None else _DiscogsAssente()
         self.mb = mb
         self.solo_scelta = solo_scelta
+        self.cartella_nuovi = cartella_nuovi
         self._scarica_immagine = scarica_immagine
 
         self._ricerca_n = 0
@@ -79,17 +92,26 @@ class FinestraNuovoDisco(QDialog):
         self._scelta_n = 0
         self.ultimo_esito: EsitoRicerca | None = None
         self.release_scelta: ReleaseDati | None = None
+        self._sessione: dict = {}
+        self._copertina: bytes | None = None
+        self._copertina_pronta = True
+        self._copertina_n = 0
+        self.dialogo_manuale: DialogoManuale | None = None
 
         self._costruisci()
         QTimer.singleShot(0, self.codice.setFocus)
 
     # --- costruzione ---------------------------------------------------------
     def _costruisci(self) -> None:
-        lay = QVBoxLayout(self)
+        esterno = QVBoxLayout(self)
+        self.pagine = QStackedWidget()
+        esterno.addWidget(self.pagine)
+        pagina = QWidget()
+        lay = QVBoxLayout(pagina)
+        lay.setContentsMargins(0, 0, 0, 0)
         modulo = QFormLayout()
         self.codice = QLineEdit()
         self.codice.setPlaceholderText("Scansiona o digita il codice e premi Invio")
-        self.codice.returnPressed.connect(self._invio_codice)
         self.codice.installEventFilter(self)
         modulo.addRow("Codice a barre", self.codice)
         riga = QHBoxLayout()
@@ -140,6 +162,43 @@ class FinestraNuovoDisco(QDialog):
         basso.addStretch(1)
         basso.addWidget(self.pulsante_usa)
         lay.addLayout(basso)
+        self.pagine.addWidget(pagina)
+        self.pagine.addWidget(self._pagina_copia())
+
+    def _pagina_copia(self) -> QWidget:
+        """Pagina 2: riassunto dell'edizione scelta e dati della mia copia."""
+        pagina = QWidget()
+        lay = QVBoxLayout(pagina)
+        lay.setContentsMargins(0, 0, 0, 0)
+        alto = QHBoxLayout()
+        self.copertina = QLabel()
+        self.copertina.setFixedSize(LATO_RIASSUNTO, LATO_RIASSUNTO)
+        self.copertina.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.riassunto = QLabel()
+        self.riassunto.setWordWrap(True)
+        self.riassunto.setTextFormat(Qt.TextFormat.PlainText)
+        alto.addWidget(self.copertina)
+        alto.addWidget(self.riassunto, 1)
+        lay.addLayout(alto)
+        self.modulo = ModuloCopia()
+        lay.addWidget(self.modulo, 1)
+        basso = QHBoxLayout()
+        self.pulsante_indietro = self._pulsante("Indietro", self._indietro)
+        self.pulsante_salva_nuovo = self._pulsante("Salva e nuovo", self._salva_e_nuovo)
+        self.pulsante_salva_nuovo.setToolTip("Ctrl+Invio")
+        self.pulsante_salva = self._pulsante("Salva", self._salva_e_chiudi)
+        basso.addWidget(self.pulsante_indietro)
+        basso.addStretch(1)
+        basso.addWidget(self.pulsante_salva_nuovo)
+        basso.addWidget(self.pulsante_salva)
+        lay.addLayout(basso)
+        self.modulo.validita_cambiata.connect(self.pulsante_salva.setEnabled)
+        # "Salva" risponde a Invio solo in questa pagina (in pagina 1 Invio è del campo codice).
+        self.pagine.currentChanged.connect(lambda i: self.pulsante_salva.setDefault(i == 1))
+        self.modulo.validita_cambiata.connect(self.pulsante_salva_nuovo.setEnabled)
+        for tasto in ("Ctrl+Return", "Ctrl+Enter"):
+            QShortcut(QKeySequence(tasto), pagina, self._salva_e_nuovo)
+        return pagina
 
     def _pulsante(self, testo: str, azione) -> QPushButton:
         p = QPushButton(testo)
@@ -150,6 +209,12 @@ class FinestraNuovoDisco(QDialog):
         return p
 
     def eventFilter(self, oggetto, evento):
+        # Invio nel campo codice è consumato qui: non deve arrivare al dialogo, dove dopo
+        # la conferma "Salva" è già il pulsante predefinito della pagina 2.
+        if oggetto is self.codice and evento.type() == QEvent.Type.KeyPress \
+                and evento.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self._invio_codice()
+            return True
         # Frecce su/giù nel campo codice: scorrono i candidati senza togliere il focus.
         if oggetto is self.codice and evento.type() == QEvent.Type.KeyPress \
                 and evento.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down) and self.lista.count():
@@ -352,10 +417,15 @@ class FinestraNuovoDisco(QDialog):
         if s != self._scelta_n:
             return
         self.stato.setText("")
+        self._usa_edizione(r)
+
+    def _usa_edizione(self, r: ReleaseDati) -> None:
         self.release_scelta = r
         self.edizione_scelta.emit(r)
         if self.solo_scelta:
             self.accept()
+            return
+        self._mostra_pagina_copia(r)
 
     def _scelta_fallita(self, s: int, messaggio: str) -> None:
         self.pulsante_usa.setEnabled(bool(self._candidati))
@@ -364,4 +434,138 @@ class FinestraNuovoDisco(QDialog):
             self._avvisa([f"Dettagli dell'edizione non scaricati: {messaggio}"])
 
     def _manuale(self) -> None:
-        """Completato al Task 8 (DialogoManuale)."""
+        codice = self._codice_cercato or self.codice.text().strip()
+        self.dialogo_manuale = DialogoManuale(self, codice=codice)
+        dlg = self.dialogo_manuale
+        dlg.accepted.connect(lambda: self._usa_edizione(dlg.release()))
+        dlg.open()
+
+    # --- pagina 2: la mia copia ---------------------------------------------
+    def _mostra_pagina_copia(self, r: ReleaseDati) -> None:
+        etichetta = r.etichette[0] if r.etichette else None
+        righe = [f"{r.artisti_testo} — {r.titolo}" if r.artisti_testo else r.titolo,
+                 " · ".join(str(x) for x in (
+                     etichetta.nome if etichetta else "", etichetta.catno if etichetta else "",
+                     r.paese, r.anno, etichetta_formato(r.formati[0].nome) if r.formati else "") if x),
+                 {"discogs": "Discogs", "musicbrainz": "MusicBrainz"}.get(r.fonte, "Inserito a mano")]
+        self.riassunto.setText("\n".join(righe))
+        self.copertina.setPixmap(segnaposto(LATO_RIASSUNTO))
+        valori = dict.fromkeys(self.modulo.valori())
+        valori.update(self._sessione)
+        self.modulo.imposta(valori)
+        self.pagine.setCurrentIndex(1)
+        self.modulo.supporto.setFocus()
+        self._scarica_copertina(r)
+
+    def _url_copertina(self, r: ReleaseDati) -> str | None:
+        if r.immagini:
+            primaria = [i for i in r.immagini if i.tipo == "primary"]
+            return (primaria or r.immagini)[0].url or None
+        if r.mbid and hasattr(self.mb, "url_copertina"):
+            return self.mb.url_copertina(r.mbid)
+        return None
+
+    def _scarica_copertina(self, r: ReleaseDati) -> None:
+        self._copertina_n += 1
+        n = self._copertina_n
+        self._copertina = None
+        self._copertina_pronta = True
+        url = self._url_copertina(r)
+        if not url:
+            return
+        self._copertina_pronta = False
+        scarica = self._scarica_immagine
+
+        def lavoro():
+            try:
+                return scarica(url)
+            except Exception:  # noqa: BLE001 — senza copertina si salva lo stesso
+                return None
+
+        j = esegui(lavoro)
+        j.finito.connect(lambda dati: self._copertina_arrivata(n, dati))
+        j.fallito.connect(lambda _: self._copertina_arrivata(n, None))
+
+    def _copertina_arrivata(self, n: int, dati: bytes | None) -> None:
+        if n != self._copertina_n:
+            return
+        self._copertina = dati
+        self._copertina_pronta = True
+        pm = QPixmap()
+        if dati and pm.loadFromData(dati):
+            self.copertina.setPixmap(pm.scaled(
+                LATO_RIASSUNTO, LATO_RIASSUNTO, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+
+    def _attendi_copertina(self, ms: int = ATTESA_COPERTINA_MS) -> None:
+        """Se la copertina sta ancora arrivando, la aspetta un poco (interfaccia viva)."""
+        if self._copertina_pronta:
+            return
+        attesa = QEventLoop()
+        QTimer.singleShot(ms, attesa.quit)
+        controllo = QTimer()
+        controllo.timeout.connect(lambda: self._copertina_pronta and attesa.quit())
+        controllo.start(30)
+        attesa.exec()
+        controllo.stop()
+
+    def salva(self) -> int | None:
+        """Salva la copia, poi avvia l'invio a Discogs in background. Restituisce copia_id."""
+        r = self.release_scelta
+        if r is None or not self.modulo.valido():
+            return None
+        self._attendi_copertina()
+        v = self.modulo.valori()
+        copia = CopiaDati(release_discogs_id=r.discogs_id, stato_supporto=v["stato_supporto"],
+                          stato_copertina=v["stato_copertina"], note=v["note"],
+                          valutazione=v["valutazione"], aggiunto_il=adesso())
+        locali = {k: v[k] for k in CAMPI_LOCALI}
+        cid = salva_nuovo_disco(self.archivio.connessione(), r, copia, locali,
+                                self._copertina, self.archivio.cartella_dati)
+        self._sessione = self.modulo.mantieni_per_sessione()
+        self.disco_salvato.emit(cid)
+        if r.discogs_id and not isinstance(self.discogs, _DiscogsAssente):
+            self._invia_coda()
+        return cid
+
+    def _invia_coda(self) -> None:
+        archivio, discogs, cartella = self.archivio, self.discogs, self.cartella_nuovi
+
+        def lavoro():
+            campi = campi_da_json(discogs.campi_collezione())
+            return elabora_coda(archivio.connessione(), discogs, campi, cartella)
+
+        j = esegui(lavoro)
+        j.finito.connect(self.coda_elaborata.emit)
+        j.fallito.connect(lambda m: log.warning("invio a Discogs rimandato: %s", m))
+
+    def _salva_e_chiudi(self) -> None:
+        if self.salva() is not None:
+            self.accept()
+
+    def _salva_e_nuovo(self) -> None:
+        if self.pagine.currentIndex() != 1 or self.salva() is None:
+            return
+        self._ricomincia()
+
+    def _ricomincia(self) -> None:
+        self._ricerca_n += 1          # eventuali risultati in arrivo non valgono più
+        self._in_corso = None
+        self._codice_cercato = None
+        self.ultimo_esito = None
+        self.release_scelta = None
+        self._mostra_candidati([])
+        self.avviso.hide()
+        self.stato.setText("")
+        self.codice.clear()
+        self.testo.clear()
+        self.matrice.clear()
+        self.paese.clear()
+        self.pagine.setCurrentIndex(0)
+        self.codice.setFocus()
+
+    def _indietro(self) -> None:
+        self.release_scelta = None
+        self.pagine.setCurrentIndex(0)
+        self.codice.setFocus()
+        self.codice.selectAll()

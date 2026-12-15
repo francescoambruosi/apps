@@ -6,6 +6,7 @@ nuovo tentativo riparte dal punto giusto (niente doppie aggiunte o rimozioni).
 from __future__ import annotations
 
 import json
+import threading
 from dataclasses import dataclass
 
 from discoteca.db.repository import adesso, aggiorna_copia, leggi_copia
@@ -116,7 +117,17 @@ def _esegui(conn, client, campi, cartella_predefinita, op) -> str:
     return "sincronizzato"
 
 
+# Un solo giro della coda alla volta nel processo: due giri insieme leggerebbero la stessa
+# operazione aperta e aggiungerebbero due volte la copia su Discogs.
+_un_giro_alla_volta = threading.Lock()
+
+
 def elabora_coda(conn, client, campi: CampiCollezione, cartella_predefinita: int) -> EsitoCoda:
+    with _un_giro_alla_volta:
+        return _elabora_coda(conn, client, campi, cartella_predefinita)
+
+
+def _elabora_coda(conn, client, campi: CampiCollezione, cartella_predefinita: int) -> EsitoCoda:
     esito = EsitoCoda()
     bloccate: set[int] = set()  # copie con un'operazione fallita in questo giro
     operazioni = conn.execute(

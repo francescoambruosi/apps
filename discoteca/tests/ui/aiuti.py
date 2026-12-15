@@ -76,6 +76,12 @@ class DiscogsFinto:
     def imposta_campo(self, *a):
         pass
 
+    def aggiorna_istanza(self, *a, **kw):
+        pass
+
+    def campi_collezione(self):
+        return fixture("discogs_campi.json")
+
     def scarica(self, url):
         raise ErroreDiscogs(404, "niente immagini nei test")
 
@@ -92,6 +98,19 @@ class MBFinto:
 
     def url_copertina(self, mbid):
         return f"https://coverartarchive.org/release/{mbid}/front-500"
+
+
+def png(larghezza=600, altezza=600):
+    """Byte di un'immagine PNG vera, per le copertine dei test."""
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from PySide6.QtGui import QColor, QImage
+    img = QImage(larghezza, altezza, QImage.Format.Format_RGB32)
+    img.fill(QColor("tomato"))
+    ba = QByteArray()
+    buf = QBuffer(ba)
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
+    img.save(buf, "PNG")
+    return bytes(ba)
 
 
 def senza_rete(url):

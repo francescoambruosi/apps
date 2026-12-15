@@ -151,3 +151,36 @@ def test_rimuovi_usa_la_release_indicata_nei_dati(db):
     c = ClientFinto()
     elabora_coda(db, c, CAMPI, 1)
     assert c.chiamate == [("rimuovi", 1, 111, 9000)]
+
+
+def test_due_giri_contemporanei_non_aggiungono_due_volte(tmp_path):
+    # "Salva e nuovo" ripetuto in fretta fa partire più invii insieme: niente doppioni su Discogs.
+    import threading
+    import time
+    from discoteca.db.connessione import apri_database
+
+    percorso = tmp_path / "d.sqlite"
+    principale = apri_database(percorso)
+    with principale:
+        accoda(principale, nuova_copia(principale), "aggiungi")
+
+    class Lento(ClientFinto):
+        def aggiungi_a_collezione(self, release_id, cartella_id):
+            time.sleep(0.3)
+            return super().aggiungi_a_collezione(release_id, cartella_id)
+
+    client = Lento()
+    via = threading.Barrier(2)
+
+    def giro():
+        conn = apri_database(percorso)
+        via.wait()
+        elabora_coda(conn, client, CampiCollezione(), 1)
+        conn.close()
+
+    thread = [threading.Thread(target=giro) for _ in range(2)]
+    for t in thread:
+        t.start()
+    for t in thread:
+        t.join(20)
+    assert [c for c in client.chiamate if c[0] == "aggiungi"] == [("aggiungi", 111, 1)]
