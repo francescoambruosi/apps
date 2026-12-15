@@ -1,0 +1,39 @@
+{
+  "id": 1234567,
+  "status": "Accepted",
+  "year": 1979,
+  "resource_url": "https://api.discogs.com/releases/1234567",
+  "uri": "https://www.discogs.com/release/1234567-Lucio-Dalla-Francesco-De-Gregori-Banana-Republic",
+  "artists": [
+    {"name": "Lucio Dalla", "anv": "", "join": "&", "role": "", "tracks": "", "id": 111, "resource_url": "https://api.discogs.com/artists/111"},
+    {"name": "Francesco De Gregori (2)", "anv": "", "join": "", "role": "", "tracks": "", "id": 222, "resource_url": "https://api.discogs.com/artists/222"}
+  ],
+  "artists_sort": "Lucio Dalla & Francesco De Gregori",
+  "labels": [
+    {"name": "RCA", "catno": "PL 31466", "entity_type": "1", "entity_type_name": "Label", "id": 895, "resource_url": "https://api.discogs.com/labels/895"},
+    {"name": "RCA Italiana", "catno": "PL 31466", "entity_type": "1", "entity_type_name": "Label", "id": 896, "resource_url": "https://api.discogs.com/labels/896"}
+  ],
+  "formats": [
+    {"name": "CD", "qty": "1", "descriptions": ["Album", "Reissue"], "text": "Remastered"}
+  ],
+  "master_id": 77777,
+  "title": "Banana Republic",
+  "country": "Italy",
+  "released": "1979",
+  "notes": "Registrato dal vivo.",
+  "identifiers": [
+    {"type": "Barcode", "value": "0 35627 44012 4", "description": "Text"},
+    {"type": "Matrix / Runout", "value": "DMM-1A PL 31466", "description": "Side A"}
+  ],
+  "genres": ["Rock", "Pop"],
+  "styles": ["Canzone"],
+  "tracklist": [
+    {"position": "", "type_": "heading", "title": "Lato A", "duration": ""},
+    {"position": "1", "type_": "track", "title": "Banana Republic", "duration": "4:51"},
+    {"position": "2", "type_": "track", "title": "Un gelato al limon", "duration": "5:12"}
+  ],
+  "images": [
+    {"type": "primary", "uri": "https://i.discogs.com/primaria.jpg", "uri150": "https://i.discogs.com/primaria-150.jpg", "width": 600, "height": 600, "resource_url": "https://i.discogs.com/primaria.jpg"},
+    {"type": "secondary", "uri": "https://i.discogs.com/retro.jpg", "uri150": "https://i.discogs.com/retro-150.jpg", "width": 600, "height": 600, "resource_url": "https://i.discogs.com/retro.jpg"}
+  ]
+}

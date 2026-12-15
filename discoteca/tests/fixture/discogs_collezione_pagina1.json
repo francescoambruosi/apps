@@ -1,0 +1,20 @@
+{
+  "pagination": {"page": 1, "pages": 2, "per_page": 2, "items": 3, "urls": {"next": "https://api.discogs.com/users/utente/collection/folders/0/releases?page=2&per_page=2"}},
+  "releases": [
+    {"id": 1234567, "instance_id": 900001, "folder_id": 1, "rating": 4, "date_added": "2019-05-01T10:00:00-07:00",
+     "notes": [{"field_id": 1, "value": "Near Mint (NM or M-)"}, {"field_id": 2, "value": "Very Good Plus (VG+)"}, {"field_id": 3, "value": "Prima copia"}],
+     "basic_information": {"id": 1234567, "master_id": 77777, "title": "Banana Republic", "year": 1979,
+       "thumb": "https://i.discogs.com/t1.jpg", "cover_image": "https://i.discogs.com/c1.jpg",
+       "formats": [{"name": "CD", "qty": "1", "descriptions": ["Album", "Reissue"]}],
+       "labels": [{"name": "RCA", "catno": "PL 31466", "id": 895}],
+       "artists": [{"name": "Lucio Dalla", "anv": "", "join": "&", "role": "", "id": 111}, {"name": "Francesco De Gregori (2)", "anv": "", "join": "", "role": "", "id": 222}],
+       "genres": ["Rock"], "styles": ["Canzone"]}},
+    {"id": 1234567, "instance_id": 900002, "folder_id": 1, "rating": 0, "date_added": "2021-02-03T10:00:00-08:00",
+     "basic_information": {"id": 1234567, "master_id": 77777, "title": "Banana Republic", "year": 1979,
+       "thumb": "", "cover_image": "",
+       "formats": [{"name": "CD", "qty": "1", "descriptions": ["Album", "Reissue"]}],
+       "labels": [{"name": "RCA", "catno": "PL 31466", "id": 895}],
+       "artists": [{"name": "Lucio Dalla", "anv": "", "join": "&", "role": "", "id": 111}, {"name": "Francesco De Gregori (2)", "anv": "", "join": "", "role": "", "id": 222}],
+       "genres": ["Rock"], "styles": []}}
+  ]
+}

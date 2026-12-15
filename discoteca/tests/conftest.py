@@ -13,3 +13,13 @@ def db():
     conn = apri_database(":memory:")
     yield conn
     conn.close()
+
+
+import json
+from pathlib import Path
+
+CARTELLA_FIXTURE = Path(__file__).parent / "fixture"
+
+
+def carica_fixture(nome: str) -> dict:
+    return json.loads((CARTELLA_FIXTURE / nome).read_text(encoding="utf-8"))

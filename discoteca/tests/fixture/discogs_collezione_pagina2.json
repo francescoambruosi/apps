@@ -1,0 +1,13 @@
+{
+  "pagination": {"page": 2, "pages": 2, "per_page": 2, "items": 3, "urls": {}},
+  "releases": [
+    {"id": 7654321, "instance_id": 900003, "folder_id": 5, "rating": 0, "date_added": "2022-07-08T10:00:00-07:00",
+     "notes": [{"field_id": 3, "value": "Nastro un po' rovinato"}],
+     "basic_information": {"id": 7654321, "master_id": 0, "title": "Registrazione privata", "year": 0,
+       "thumb": "", "cover_image": "",
+       "formats": [{"name": "Cassette", "qty": "1"}],
+       "labels": [{"name": "Not On Label", "catno": "none", "id": 750}],
+       "artists": [{"name": "Mina (3)", "anv": "", "join": "", "role": "", "id": 333}],
+       "genres": [], "styles": []}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": 7654321,
+  "year": 0,
+  "artists": [{"name": "Mina (3)", "anv": "", "join": "", "role": "", "id": 333}],
+  "labels": [{"name": "Not On Label", "catno": "none", "id": 750}],
+  "formats": [{"name": "Cassette", "qty": "1"}],
+  "title": "Registrazione privata",
+  "tracklist": []
+}
