@@ -34,7 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="discoteca", description="Catalogo di vinili, CD e cassette")
     parser.add_argument("--verifica", action="store_true",
                         help="controlla l'installazione e la cartella dati, senza aprire finestre")
-    args = parser.parse_args(argv)
+    # parse_known_args: il Finder di macOS può aggiungere argomenti propri (-psn_…)
+    args, _ = parser.parse_known_args(argv)
     if args.verifica:
         return verifica()
 

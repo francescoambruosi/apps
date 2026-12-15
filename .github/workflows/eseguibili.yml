@@ -1,0 +1,78 @@
+# Costruisce gli eseguibili di Discoteca sui computer di GitHub (gratuiti per i repository
+# pubblici): macOS Apple Silicon, macOS Intel e Windows. Prima della costruzione girano
+# tutti i test sul sistema vero; dopo, il pacchetto costruito viene avviato con --verifica.
+# I file pronti si scaricano dalla pagina "Actions" del repository, sezione "Artifacts".
+name: Eseguibili Discoteca
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "discoteca/**"
+      - ".github/workflows/eseguibili.yml"
+  workflow_dispatch:
+
+jobs:
+  costruisci:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: macOS-AppleSilicon
+            sistema: macos-15
+          - nome: macOS-Intel
+            sistema: macos-15-intel
+          - nome: Windows
+            sistema: windows-latest
+    runs-on: ${{ matrix.sistema }}
+    defaults:
+      run:
+        working-directory: discoteca
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Installa Discoteca, i test e PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]" "pyinstaller==6.22.3"
+
+      - name: Test su questo sistema
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+
+      - name: Costruisci con PyInstaller
+        run: >
+          pyinstaller --noconfirm --clean --name Discoteca --windowed
+          --collect-data discoteca
+          --osx-bundle-identifier org.discoteca.app
+          packaging/discoteca_avvio.py
+
+      - name: Verifica il pacchetto (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          export DISCOTECA_DATI="$RUNNER_TEMP/dati-prova"
+          dist/Discoteca.app/Contents/MacOS/Discoteca --verifica
+          test -f "$DISCOTECA_DATI/discoteca.sqlite"
+          ditto -c -k --keepParent dist/Discoteca.app "Discoteca-${{ matrix.nome }}.zip"
+
+      - name: Verifica il pacchetto (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:DISCOTECA_DATI = "$env:RUNNER_TEMP\dati-prova"
+          # Programma a finestre: va atteso esplicitamente per leggerne il codice d'uscita.
+          $p = Start-Process -FilePath "dist\Discoteca\Discoteca.exe" -ArgumentList "--verifica" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "verifica non riuscita: codice $($p.ExitCode)" }
+          if (-not (Test-Path "$env:DISCOTECA_DATI\discoteca.sqlite")) { throw "archivio non creato" }
+          Compress-Archive -Path dist\Discoteca -DestinationPath "Discoteca-${{ matrix.nome }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Discoteca-${{ matrix.nome }}
+          path: discoteca/Discoteca-${{ matrix.nome }}.zip
+          retention-days: 90

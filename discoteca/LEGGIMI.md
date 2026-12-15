@@ -3,6 +3,43 @@
 Catalogo locale di vinili, CD e cassette, collegato alla tua collezione Discogs.
 Funziona su Windows e macOS. Tutto quello che usa è gratuito.
 
+## 0. La via più semplice: il programma già pronto
+
+Non serve installare Python.
+
+1. Apri https://github.com/francescoambruosi/apps/actions e scegli l'esecuzione più
+   recente di **"Eseguibili Discoteca"** con il segno verde.
+2. In fondo alla pagina, nella sezione **Artifacts**, scarica il pacchetto giusto:
+
+   | Pacchetto | Per |
+   |---|---|
+   | `Discoteca-macOS-AppleSilicon` | Mac con chip M1, M2, M3, M4… |
+   | `Discoteca-macOS-Intel` | Mac con processore Intel |
+   | `Discoteca-Windows` | PC Windows a 64 bit |
+
+   Su macOS serve la versione 14 (Sonoma) o successiva. Lo scaricamento richiede di
+   aver fatto l'accesso a GitHub, e i pacchetti restano disponibili 90 giorni.
+3. Estrai il file `.zip`. GitHub lo consegna dentro un altro `.zip`: estrai anche quello.
+
+**macOS:**
+1. Sposta `Discoteca.app` nella cartella Applicazioni.
+2. Al primo avvio macOS lo blocca, perché il programma non è firmato (la firma Apple
+   costa 99 $ l'anno).
+3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e premi
+   **"Apri comunque"**.
+4. Serve una volta sola.
+
+**Windows:**
+1. Apri la cartella `Discoteca` e fai doppio clic su `Discoteca.exe`.
+2. Se compare "Windows ha protetto il PC", premi **Ulteriori informazioni → Esegui comunque**.
+3. Tieni insieme tutta la cartella: `Discoteca.exe` da solo non funziona.
+   Per comodità crea un collegamento sul desktop.
+
+Dati, copertine, backup e token sono nella stessa cartella dati usata dagli script
+(vedi "Dove sono i dati"): puoi passare da uno all'altro senza perdere nulla.
+
+Se preferisci partire da Python, segui i punti 1 e 2.
+
 ## 1. Installa Python (una volta sola)
 
 1. Scarica Python 3.12 o più recente da https://www.python.org/downloads/

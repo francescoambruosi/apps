@@ -33,3 +33,11 @@ def test_leggimi():
     t = (RADICE / "LEGGIMI.md").read_text(encoding="utf-8")
     for parola in ("python.org", "token", "Apri", "lettore", "backup", "AppData"):
         assert parola in t, parola
+
+
+def test_argomenti_sconosciuti_ignorati(tmp_path, monkeypatch):
+    # Il Finder di macOS può passare argomenti propri (es. -psn_0_12345) a un'app impacchettata.
+    from discoteca.app import main
+    monkeypatch.setenv("DISCOTECA_DATI", str(tmp_path))
+    assert main(["--verifica", "-psn_0_12345"]) == 0
+    assert (tmp_path / "discoteca.sqlite").exists()
