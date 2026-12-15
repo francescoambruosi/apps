@@ -28,12 +28,7 @@ def test_script_di_avvio():
     assert testo.startswith("#!/bin/bash") and "-m discoteca" in testo and "--verifica" in testo
     # Il permesso che conta è quello registrato in git, che arriva al Mac con il download
     # (Windows non ha il permesso "eseguibile" sui file, quindi lì non si può leggerlo dal disco).
-    modo = subprocess.run(["git", "ls-files", "-s", "scripts/avvia_macos.command"], cwd=RADICE,
-                          capture_output=True, text=True).stdout.split()
-    if modo:
-        assert modo[0] == "100755"
-    else:
-        assert mac.stat().st_mode & stat.S_IXUSR
+    assert_eseguibile(mac)
 
 
 def test_leggimi():
@@ -55,6 +50,19 @@ def test_script_di_costruzione_macos():
     testo = script.read_text(encoding="utf-8")
     assert testo.startswith("#!/bin/bash")
     assert "pyinstaller==6.22.3" in testo and "--verifica" in testo and "pytest" in testo
-    modo = subprocess.run(["git", "ls-files", "-s", "scripts/costruisci_macos.command"], cwd=RADICE,
-                          capture_output=True, text=True).stdout.split()
-    assert modo and modo[0] == "100755"
+    assert_eseguibile(script)
+
+
+def assert_eseguibile(script):
+    """Permesso "eseguibile": da git se il progetto è un clone, altrimenti dal disco
+    (per esempio dopo "Download ZIP", dove git non c'è)."""
+    relativo = script.relative_to(RADICE).as_posix()
+    try:
+        modo = subprocess.run(["git", "ls-files", "-s", relativo], cwd=RADICE,
+                              capture_output=True, text=True).stdout.split()
+    except OSError:
+        modo = []
+    if modo:
+        assert modo[0] == "100755"
+    else:
+        assert script.stat().st_mode & stat.S_IXUSR
