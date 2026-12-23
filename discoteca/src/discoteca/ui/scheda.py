@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from discoteca.db.repository import carica_release, leggi_copia
+from discoteca.fonti.crediti import musicisti_da_discogs
 from discoteca.ui.testi import etichetta_formato, etichetta_stato
 
 COPERTINA_L, COPERTINA_A = 500, 550
@@ -21,6 +23,16 @@ def _prezzo(valore, valuta) -> str:
         return ""
     testo = f"{valore:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"{testo} {valuta or ''}".strip()
+
+
+def _musicisti(r) -> list:
+    """Musicisti ricavati dal JSON Discogs salvato col disco; vuoto per le altre fonti."""
+    if r.fonte != "discogs" or not r.json_fonte:
+        return []
+    try:
+        return musicisti_da_discogs(json.loads(r.json_fonte))
+    except (ValueError, TypeError, AttributeError):
+        return []
 
 
 def _etichetta(testo: str, stile: str = "", ricco: bool = False) -> QLabel:
@@ -134,6 +146,15 @@ class Scheda(QWidget):
                     durata = f" <span style='color:gray'>{html.escape(t.durata)}</span>" if t.durata else ""
                     righe.append(f"{html.escape(t.posizione)}&nbsp;&nbsp;{html.escape(t.titolo)}{durata}")
             lt.addWidget(_etichetta("<br>".join(righe), ricco=True))
+            c.addWidget(g)
+
+        musicisti = _musicisti(r)
+        if musicisti:
+            g = QGroupBox("Musicisti")
+            lm = QVBoxLayout(g)
+            lm.addWidget(_etichetta("<br>".join(
+                f"{html.escape(m.nome)} <span style='color:gray'>— {html.escape(', '.join(m.strumenti))}</span>"
+                for m in musicisti), ricco=True))
             c.addWidget(g)
 
         codici = [i for i in r.identificativi if i.tipo in ("Barcode", "Matrix / Runout")]

@@ -1,0 +1,31 @@
+{
+  "id": 555,
+  "title": "Disco Di Prova",
+  "extraartists": [
+    {"name": "Mario Rossi", "anv": "", "role": "Bass, Double Bass [Acoustic]", "tracks": "", "id": 10},
+    {"name": "Studio Grafico (2)", "anv": "", "role": "Design [Recordbox]", "tracks": "", "id": 11},
+    {"name": "Lucia Bianchi", "anv": "", "role": "Producer [Produced By], Mixed By", "tracks": "", "id": 12},
+    {"name": "Banda Del Paese", "anv": "", "role": "Performer", "tracks": "", "id": 13},
+    {"name": "Sally Herbert", "anv": "", "role": "Conductor [Strings]", "tracks": "", "id": 14},
+    {"name": "Nino Fotografo", "anv": "", "role": "Photography By", "tracks": "", "id": 15}
+  ],
+  "tracklist": [
+    {"position": "1", "type_": "track", "title": "Uno", "extraartists": [
+      {"name": "Giulia Verdi (3)", "anv": "Giulietta Verdi", "role": "Vocals", "id": 20},
+      {"name": "Mario Rossi", "anv": "", "role": "Bass", "id": 10},
+      {"name": "Piero Autore", "anv": "", "role": "Written-By", "id": 21}
+    ]},
+    {"position": "2", "type_": "track", "title": "Due", "extraartists": [
+      {"name": "Giulia Verdi (3)", "anv": "", "role": "Backing Vocals [Uncredited]", "id": 20},
+      {"name": "Carlo Neri", "anv": "", "role": "Drums, Programmed By", "id": 22},
+      {"name": "Dego", "anv": "", "role": "Handclaps [Claps]", "id": 23}
+    ]},
+    {"position": "", "type_": "index", "title": "Suite", "sub_tracks": [
+      {"position": "3a", "type_": "track", "title": "Parte A", "extraartists": [
+        {"name": "Anna Flauto", "anv": "", "role": "Recorder", "id": 24},
+        {"name": "Ospite", "anv": "", "role": "Featuring", "id": 25}
+      ]}
+    ]},
+    {"position": "4", "type_": "track", "title": "Senza crediti"}
+  ]
+}

@@ -114,6 +114,17 @@ Il disco va subito nel catalogo locale e poi, in background, nella tua collezion
 Discogs. Se Discogs non risponde, la barra in basso mostra "N da inviare a Discogs":
 Discoteca riprova al prossimo avvio, oppure subito con **Archivio → Invia ora a Discogs**.
 
+### Musicisti nella scheda
+
+Per i dischi presi da Discogs la scheda mostra il riquadro **Musicisti**: un elenco
+unico per tutto il disco, con lo strumento accanto a ogni nome.
+- L'elenco unisce i crediti scritti per il disco e quelli scritti traccia per traccia.
+- Produzione, tecnici, grafica, foto e autori dei brani non compaiono: solo chi suona o canta.
+- Gli strumenti più comuni sono tradotti in italiano; gli altri restano col nome usato da Discogs.
+- Se un disco non ha il riquadro, su Discogs non ha musicisti indicati, oppure il
+  dettaglio non è ancora stato scaricato: rilancia **Archivio → Importa collezione Discogs**.
+- I dischi presi da MusicBrainz o inseriti a mano non hanno questo elenco.
+
 ### Lettore di codici a barre USB
 
 Funziona qualsiasi lettore che si comporta come una tastiera:

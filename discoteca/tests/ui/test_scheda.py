@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QPushButton
+from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton
 
 from aiuti import fixture, nuova_copia
 from discoteca.db.repository import aggiorna_copia, inserisci_copia, salva_release
@@ -65,3 +65,24 @@ def test_svuota(qapp, archivio):
     s.mostra(db, nuova_copia(db, "X"), archivio.cartella_dati)
     s.svuota()
     assert "X" not in contenuto_di(s) and pulsanti_visibili(s) == []
+
+
+def test_musicisti_dal_json_discogs(qapp, archivio):
+    db = archivio.connessione()
+    with db:
+        rid = salva_release(db, release_da_discogs(fixture("discogs_crediti.json")))
+        cid = inserisci_copia(db, rid, CopiaDati(aggiunto_il="x"), "sincronizzato", {})
+    s = Scheda()
+    s.mostra(db, cid, archivio.cartella_dati)
+    t = contenuto_di(s)
+    assert "Musicisti" in [g.title() for g in s.findChildren(QGroupBox)]
+    assert "Mario Rossi" in t and "Basso, Contrabbasso" in t
+    assert "Giulia Verdi" in t and "Voce, Cori" in t
+    assert "Nino Fotografo" not in t   # credito non musicale
+
+
+def test_senza_crediti_niente_riquadro_musicisti(qapp, archivio):
+    db = archivio.connessione()
+    s = Scheda()
+    s.mostra(db, nuova_copia(db, "Nastro", "Ignoto", "Cassette", "non_su_discogs"), archivio.cartella_dati)
+    assert "Musicisti" not in [g.title() for g in s.findChildren(QGroupBox)]
