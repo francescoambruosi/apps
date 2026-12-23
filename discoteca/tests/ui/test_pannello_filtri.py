@@ -55,3 +55,11 @@ def test_cerca_in_artista_o_musicista(qapp):
     p.campo.setCurrentIndex(p.campo.findData("musicista"))
     assert ricevuti[-1]["campo"] == "musicista"
     assert "musicista" in p.ricerca.placeholderText().lower()
+
+
+def test_imposta_campo(qapp):
+    p = PannelloFiltri()
+    p.imposta_campo("artista")
+    assert p.filtri()["campo"] == "artista"
+    p.imposta_campo("inesistente")
+    assert p.filtri()["campo"] == "tutto"

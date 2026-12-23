@@ -130,6 +130,10 @@ Sotto la casella di ricerca, il menu **Cerca in** sceglie dove cercare:
 Per artista e musicista bastano anche pezzi di parola e l'ordine non conta: "carter ron",
 "ron cart" e "Ron Carter" trovano lo stesso musicista. Gli accenti non contano.
 
+Discoteca ricorda la voce di **Cerca in** scelta l'ultima volta, anche dopo la chiusura.
+Con **Tutto** le parole possono stare in punti diversi del disco: "Ron Carter" trova anche un
+disco le cui note citano Linda Ronstadt e Valerie Carter. Per una persona usa **Musicista**.
+
 La prima volta che apri questa versione, Discoteca prepara l'elenco delle persone di tutti
 i dischi: con circa 10.000 dischi possono servire una decina di secondi prima che la
 finestra compaia. Succede una volta sola.

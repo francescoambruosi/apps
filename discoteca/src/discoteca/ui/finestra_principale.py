@@ -112,6 +112,8 @@ class FinestraPrincipale(QMainWindow):
             self.divisore.restoreState(stato)
         self.setCentralWidget(self.divisore)
 
+        # Dove cercare (Tutto, Artista, Musicista) resta quello scelto l'ultima volta.
+        self.pannello.imposta_campo(self._impostazioni.value("ricerca/campo", "tutto"))
         self.pannello.filtri_cambiati.connect(lambda _: self.ricarica())
         self.scheda.modifica_richiesta.connect(self._modifica)
         self.scheda.elimina_richiesta.connect(self._elimina)
@@ -358,6 +360,7 @@ class FinestraPrincipale(QMainWindow):
         self.statusBar().showMessage("Chiusura: attendo la fine dei lavori in corso…")
         attendi_tutti(30000)
         self._impostazioni.setValue("divisore", self.divisore.saveState())
+        self._impostazioni.setValue("ricerca/campo", self.pannello.campo.currentData())
         self._impostazioni.sync()
         self.archivio.chiudi_tutte()
         super().closeEvent(evento)

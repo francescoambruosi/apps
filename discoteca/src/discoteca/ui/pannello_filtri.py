@@ -91,6 +91,12 @@ class PannelloFiltri(QWidget):
             "includi_cestino": self.cestino.isChecked(),
         }
 
+    def imposta_campo(self, valore) -> None:
+        """Sceglie dove cercare; un valore sconosciuto (per esempio da un file rovinato) vale "tutto"."""
+        indice = self.campo.findData(valore if valore in CAMPI else "tutto")
+        self.campo.setCurrentIndex(indice)
+        self.ricerca.setPlaceholderText(CAMPI[self.campo.currentData()][1])
+
     def _campo_cambiato(self, *_):
         self.ricerca.setPlaceholderText(CAMPI[self.campo.currentData()][1])
         self._emetti()

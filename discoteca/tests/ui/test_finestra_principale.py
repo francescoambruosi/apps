@@ -237,3 +237,24 @@ def test_nuovo_disco_seleziona_il_salvato(qapp, archivio, tre):
     assert f.tabella.model().rowCount() == 4
     assert f.copia_selezionata() == nuovo[0]
     f.close()
+
+
+def test_cerca_in_ricordato_alla_riapertura(qapp, archivio, tre):
+    f = apri(archivio)
+    assert f.pannello.campo.currentData() == "tutto"
+    f.pannello.campo.setCurrentIndex(f.pannello.campo.findData("musicista"))
+    f.close()
+    g = apri(archivio)
+    assert g.pannello.campo.currentData() == "musicista"
+    assert "musicista" in g.pannello.ricerca.placeholderText().lower()
+    g.close()
+
+
+def test_cerca_in_valore_non_valido_torna_a_tutto(qapp, archivio, tre):
+    from PySide6.QtCore import QSettings
+    s = QSettings(str(archivio.cartella_dati / "interfaccia.ini"), QSettings.Format.IniFormat)
+    s.setValue("ricerca/campo", "boh")
+    s.sync()
+    f = apri(archivio)
+    assert f.pannello.campo.currentData() == "tutto"
+    f.close()
