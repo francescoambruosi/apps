@@ -10,6 +10,13 @@ from discoteca.ui.testi import FORMATI_FILTRO, STATI_DISCOGS, etichetta_formato,
 
 ATTESA_RICERCA_MS = 150
 
+# Dove cercare il testo: valore per cerca_copie → (voce del menu, suggerimento nella casella).
+CAMPI = {
+    "tutto": ("Tutto", "Cerca artista, titolo, brano, etichetta…"),
+    "artista": ("Artista", "Cerca per artista del disco…"),
+    "musicista": ("Musicista", "Cerca un musicista: tutti i dischi in cui suona…"),
+}
+
 
 class PannelloFiltri(QWidget):
     filtri_cambiati = Signal(dict)
@@ -25,6 +32,13 @@ class PannelloFiltri(QWidget):
         self._timer = QTimer(self, singleShot=True, interval=ATTESA_RICERCA_MS)
         self._timer.timeout.connect(self._emetti)
         self.ricerca.textChanged.connect(lambda _: self._timer.start())
+
+        lay.addWidget(QLabel("Cerca in"))
+        self.campo = QComboBox()
+        for valore, (voce, _) in CAMPI.items():
+            self.campo.addItem(voce, valore)
+        self.campo.currentIndexChanged.connect(self._campo_cambiato)
+        lay.addWidget(self.campo)
 
         gruppo = QGroupBox("Formato")
         lg = QVBoxLayout(gruppo)
@@ -70,11 +84,16 @@ class PannelloFiltri(QWidget):
         formati = [n for n, c in self.casella_formato.items() if c.isChecked()]
         return {
             "testo": self.ricerca.text().strip(),
+            "campo": self.campo.currentData(),
             "formati": formati or None,
             "stato_discogs": self.stato.currentData(),
             "cartella_discogs": self.cartella.currentData(),
             "includi_cestino": self.cestino.isChecked(),
         }
+
+    def _campo_cambiato(self, *_):
+        self.ricerca.setPlaceholderText(CAMPI[self.campo.currentData()][1])
+        self._emetti()
 
     def _emetti(self, *_):
         self._timer.stop()

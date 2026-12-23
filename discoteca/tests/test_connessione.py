@@ -5,12 +5,12 @@ def test_schema_crea_tabelle(db):
     nomi = {r["name"] for r in db.execute("select name from sqlite_master")}
     for t in ["release", "artista", "release_artista", "etichetta", "release_etichetta",
               "formato", "identificativo", "traccia", "genere", "stile", "immagine",
-              "copia", "operazione_discogs", "ricerca_fts", "versione_schema"]:
+              "copia", "operazione_discogs", "ricerca_fts", "persona_release", "versione_schema"]:
         assert t in nomi
 
 
 def test_versione_e_chiavi_esterne(db):
-    assert db.execute("select max(versione) from versione_schema").fetchone()[0] == VERSIONE_SCHEMA == 1
+    assert db.execute("select max(versione) from versione_schema").fetchone()[0] == VERSIONE_SCHEMA == 2
     assert db.execute("pragma foreign_keys").fetchone()[0] == 1
 
 

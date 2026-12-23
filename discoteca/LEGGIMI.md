@@ -114,6 +114,22 @@ Il disco va subito nel catalogo locale e poi, in background, nella tua collezion
 Discogs. Se Discogs non risponde, la barra in basso mostra "N da inviare a Discogs":
 Discoteca riprova al prossimo avvio, oppure subito con **Archivio → Invia ora a Discogs**.
 
+### Cercare per artista o per musicista
+
+Sotto la casella di ricerca, il menu **Cerca in** sceglie dove cercare:
+- **Tutto**: artista, titolo, brani, etichetta e note, come sempre;
+- **Artista**: solo l'artista del disco. "Davis" trova i dischi di Miles Davis, non quelli
+  con un brano intitolato "Davis";
+- **Musicista**: tutti i dischi in cui compare quella persona, sia come artista sia tra i
+  musicisti indicati da Discogs.
+
+Per artista e musicista bastano anche pezzi di parola e l'ordine non conta: "carter ron",
+"ron cart" e "Ron Carter" trovano lo stesso musicista. Gli accenti non contano.
+
+La prima volta che apri questa versione, Discoteca prepara l'elenco delle persone di tutti
+i dischi: con circa 10.000 dischi possono servire una decina di secondi prima che la
+finestra compaia. Succede una volta sola.
+
 ### Musicisti nella scheda
 
 Per i dischi presi da Discogs la scheda mostra il riquadro **Musicisti**: un elenco

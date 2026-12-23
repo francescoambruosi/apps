@@ -5,10 +5,13 @@ Le funzioni non fanno commit: la transazione la chiude il chiamante (i servizi).
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 
 from discoteca.fonti.codici import normalizza_barcode, varianti_barcode
+from discoteca.fonti.crediti import musicisti_da_discogs
 from discoteca.modelli import (
     ArtistaRif, CopiaDati, EtichettaRif, Formato, Identificativo, Immagine, ReleaseDati,
     Traccia,
@@ -59,12 +62,47 @@ def _testo_ricerca(conn, release_id: int, r: ReleaseDati) -> str:
     return " ".join(p for p in parti if p)
 
 
+def normalizza_nome(nome: str) -> str:
+    """Minuscolo, senza accenti, simboli trasformati in spazi: 'Ed O'Brien' → 'ed o brien'."""
+    s = unicodedata.normalize("NFKD", nome or "")
+    s = "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+    return " ".join(re.sub(r"[^\w]+|_", " ", s).split())
+
+
+def _musicisti_di(r: ReleaseDati) -> list:
+    if r.fonte != "discogs" or not r.json_fonte:
+        return []
+    try:
+        return musicisti_da_discogs(json.loads(r.json_fonte))
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
+def _aggiorna_persone(conn, release_id: int, r: ReleaseDati) -> None:
+    conn.execute("delete from persona_release where release_id=?", (release_id,))
+    righe = [("artista", a.nome, "") for a in r.artisti if a.nome]
+    righe += [("musicista", m.nome, ", ".join(m.strumenti)) for m in _musicisti_di(r)]
+    conn.executemany(
+        "insert into persona_release(release_id, tipo, nome, nome_norm, strumenti) values (?,?,?,?,?)",
+        [(release_id, tipo, nome, " " + normalizza_nome(nome), strumenti)
+         for tipo, nome, strumenti in righe if normalizza_nome(nome)])
+
+
 def aggiorna_ricerca(conn, release_id: int) -> None:
-    """Ricostruisce la riga di ricerca testuale di una release."""
+    """Ricostruisce la riga di ricerca testuale e le persone di una release."""
     r = carica_release(conn, release_id)
     conn.execute("delete from ricerca_fts where release_id=?", (release_id,))
     conn.execute("insert into ricerca_fts(release_id, testo) values (?,?)",
                  (release_id, _testo_ricerca(conn, release_id, r)))
+    _aggiorna_persone(conn, release_id, r)
+
+
+def ricostruisci_persone(conn) -> int:
+    """Ricalcola le persone di tutte le release (dopo l'aggiornamento del database)."""
+    ids = [x[0] for x in conn.execute("select id from release order by id")]
+    for rid in ids:
+        _aggiorna_persone(conn, rid, carica_release(conn, rid))
+    return len(ids)
 
 
 def salva_release(conn: sqlite3.Connection, r: ReleaseDati) -> int:
@@ -87,7 +125,7 @@ def salva_release(conn: sqlite3.Connection, r: ReleaseDati) -> int:
         vecchie = {row["url"]: row["percorso_locale"] for row in conn.execute(
             "select url, percorso_locale from immagine where release_id=?", (rid,))}
         for t in ("release_artista", "release_etichetta", "formato", "identificativo",
-                  "traccia", "genere", "stile", "immagine"):
+                  "traccia", "genere", "stile", "immagine", "persona_release"):
             conn.execute(f"delete from {t} where release_id=?", (rid,))
 
     for i, a in enumerate(r.artisti):
@@ -219,14 +257,36 @@ def _query_fts(testo: str) -> str:
     return " ".join(f'"{p}"*' for p in parole if any(ch.isalnum() for ch in p))
 
 
+CAMPI_RICERCA = {"tutto": None, "artista": ("artista",), "musicista": ("artista", "musicista")}
+
+
 def cerca_copie(conn, testo: str = "", formati: list[str] | None = None,
                 stato_discogs: str | None = None, includi_cestino: bool = False,
-                limite: int | None = None, cartella_discogs: int | None = None) -> list[sqlite3.Row]:
+                limite: int | None = None, cartella_discogs: int | None = None,
+                campo: str = "tutto") -> list[sqlite3.Row]:
+    """campo: 'tutto' (artista, titolo, brani, etichette, note), 'artista' (solo gli artisti
+    del disco) o 'musicista' (chi suona nel disco, artisti compresi). Per artista e musicista
+    ogni parola, in qualsiasi ordine, deve essere l'inizio di una parola dello stesso nome."""
+    if campo not in CAMPI_RICERCA:
+        raise ValueError(f"campo di ricerca sconosciuto: {campo}")
     condizioni, parametri = [], []
-    fts = _query_fts(testo)
-    if fts:
-        condizioni.append("c.release_id in (select release_id from ricerca_fts where ricerca_fts match ?)")
-        parametri.append(fts)
+    if campo == "tutto":
+        fts = _query_fts(testo)
+        if fts:
+            condizioni.append(
+                "c.release_id in (select release_id from ricerca_fts where ricerca_fts match ?)")
+            parametri.append(fts)
+    else:
+        parole = normalizza_nome(testo).split()
+        if parole:
+            tipi = CAMPI_RICERCA[campo]
+            filtro = " and ".join("p.nome_norm like ? escape '\\'" for _ in parole)
+            condizioni.append(
+                f"""c.release_id in (select p.release_id from persona_release p
+                    where p.tipo in ({', '.join('?' for _ in tipi)}) and {filtro})""")
+            parametri += list(tipi)
+            parametri += ["% " + p.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                          for p in parole]
     if formati:
         condizioni.append(
             f"c.release_id in (select release_id from formato where nome in ({', '.join('?' for _ in formati)}))")

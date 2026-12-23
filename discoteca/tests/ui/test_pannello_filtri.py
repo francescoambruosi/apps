@@ -3,7 +3,7 @@ from PySide6.QtTest import QTest
 
 from discoteca.ui.pannello_filtri import PannelloFiltri
 
-INIZIALI = {"testo": "", "formati": None, "stato_discogs": None, "cartella_discogs": None,
+INIZIALI = {"testo": "", "campo": "tutto", "formati": None, "stato_discogs": None, "cartella_discogs": None,
             "includi_cestino": False}
 
 
@@ -45,3 +45,13 @@ def test_imposta_cartelle_conserva_scelta(qapp):
     p.cartella.setCurrentIndex(p.cartella.findData(5))
     p.imposta_cartelle([1, 5, 7])
     assert p.filtri()["cartella_discogs"] == 5
+
+
+def test_cerca_in_artista_o_musicista(qapp):
+    p = PannelloFiltri()
+    assert [p.campo.itemText(i) for i in range(p.campo.count())] == ["Tutto", "Artista", "Musicista"]
+    ricevuti = []
+    p.filtri_cambiati.connect(ricevuti.append)
+    p.campo.setCurrentIndex(p.campo.findData("musicista"))
+    assert ricevuti[-1]["campo"] == "musicista"
+    assert "musicista" in p.ricerca.placeholderText().lower()
