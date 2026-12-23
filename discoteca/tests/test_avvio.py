@@ -57,6 +57,9 @@ def test_script_di_costruzione_macos():
     # PyInstaller chiamato tramite Python, mai tramite lo script con il percorso scritto dentro.
     assert "-m PyInstaller" in testo and "bin/pyinstaller" not in testo
     assert "rm -rf \"$AMBIENTE\"" in testo
+    # Si installa, si collauda e si costruisce dalla copia sul disco interno.
+    assert '"$SORGENTE[dev]"' in testo and '"$SORGENTE/packaging/discoteca_avvio.py"' in testo
+    assert '"$PROGETTO[dev]"' not in testo
     assert_eseguibile(script)
 
 
@@ -92,3 +95,31 @@ def assert_eseguibile(script):
         assert modo[0] == "100755"
     else:
         assert script.stat().st_mode & stat.S_IXUSR
+
+
+def test_script_di_costruzione_copia_sorgenti_senza_file_nascosti(tmp_path):
+    """Su un disco exFAT macOS crea file "._*": la copia per la costruzione li deve escludere,
+    insieme a cartelle generate e file personali."""
+    testo = (RADICE / "scripts" / "costruisci_macos.command").read_text(encoding="utf-8")
+    copia = testo[testo.index("# --- copia sorgenti"):testo.index("# --- fine copia sorgenti")]
+    progetto = tmp_path / "progetto"
+    for f in ["pyproject.toml", "src/discoteca/app.py", "tests/test_x.py", "scripts/a.command"]:
+        (progetto / f).parent.mkdir(parents=True, exist_ok=True)
+        (progetto / f).write_text("x")
+    (progetto / "scripts/a.command").chmod(0o755)
+    for f in ["._pyproject.toml", "src/._discoteca", ".DS_Store", "build/x", "dist/x",
+              ".venv-costruzione/x", "Discoteca-macOS.zip", "collezione.csv", "note.docx",
+              ".git", ".pytest_cache/x", "src/discoteca/__pycache__/x.pyc",
+              "src/discoteca.egg-info/PKG-INFO"]:
+        (progetto / f).parent.mkdir(parents=True, exist_ok=True)
+        (progetto / f).write_text("x")
+    sorgente = tmp_path / "lavoro" / "sorgente"
+    sorgente.mkdir(parents=True)
+    (sorgente / "vecchio.txt").write_text("resto di una costruzione precedente")
+    esito = subprocess.run(
+        ["bash", "-c", f'PROGETTO="{progetto}"\nSORGENTE="{sorgente}"\n{copia}'],
+        capture_output=True, text=True)
+    assert esito.returncode == 0, esito.stderr
+    copiati = sorted(x.relative_to(sorgente).as_posix() for x in sorgente.rglob("*") if x.is_file())
+    assert copiati == ["pyproject.toml", "scripts/a.command", "src/discoteca/app.py", "tests/test_x.py"]
+    assert (sorgente / "scripts/a.command").stat().st_mode & stat.S_IXUSR

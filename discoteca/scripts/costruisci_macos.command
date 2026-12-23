@@ -2,14 +2,16 @@
 # Costruisce Discoteca.app su questo Mac, con lo stesso procedimento usato su GitHub:
 # test, costruzione con PyInstaller, verifica del pacchetto. Serve Python 3.12+ da python.org.
 #
-# L'ambiente Python e la costruzione stanno sul disco interno, in
+# Sorgenti, ambiente Python e costruzione stanno sul disco interno, in
 # ~/Library/Caches/Discoteca-costruzione: così il progetto può stare anche su un disco esterno
-# o essere copiato altrove senza portarsi dietro un ambiente che non funziona più.
+# (exFAT, dove macOS aggiunge file nascosti "._" che rompono il pacchetto) o essere copiato
+# altrove senza portarsi dietro un ambiente che non funziona più.
 # Il risultato è Discoteca-macOS.zip, nella cartella discoteca del progetto.
 cd "$(dirname "$0")/.." || exit 1
 PROGETTO="$(pwd)"
 LAVORO="$HOME/Library/Caches/Discoteca-costruzione"
 AMBIENTE="$LAVORO/ambiente"
+SORGENTE="$LAVORO/sorgente"
 set -e
 PASSO="avvio"
 # Se un passo fallisce, lo script lo dice e aspetta: la finestra non si chiude in silenzio.
@@ -23,7 +25,30 @@ fi
 mkdir -p "$LAVORO"
 
 PASSO="1/4"
-echo "1/4 Preparo l'ambiente di costruzione ($AMBIENTE)..."
+echo "1/4 Copio il progetto sul disco interno e preparo l'ambiente di costruzione..."
+# --- copia sorgenti
+# Copia pulita del progetto: senza i file nascosti "._" e ".DS_Store" di macOS, senza cartelle
+# generate (build, dist, ambienti, cache) e senza file personali (CSV, documenti, ZIP).
+python3 - "$PROGETTO" "$SORGENTE" <<'COPIA'
+import shutil
+import sys
+from pathlib import Path
+
+progetto, sorgente = Path(sys.argv[1]), Path(sys.argv[2])
+ESCLUSI = {".git", ".DS_Store", "build", "dist", ".pytest_cache", "__pycache__"}
+SUFFISSI = (".zip", ".csv", ".docx", ".xlsx", ".egg-info", ".spec")
+
+
+def ignora(_cartella, nomi):
+    return {n for n in nomi
+            if n in ESCLUSI or n.startswith(("._", ".venv")) or n.endswith(SUFFISSI)}
+
+
+if sorgente.exists():
+    shutil.rmtree(sorgente)
+shutil.copytree(progetto, sorgente, ignore=ignora)
+COPIA
+# --- fine copia sorgenti
 # --- controllo ambiente
 # Un ambiente creato in un'altra cartella (o rimasto a metà) non si ripara: si ricrea da capo.
 if [ -d "$AMBIENTE" ]; then
@@ -38,18 +63,18 @@ if [ ! -d "$AMBIENTE" ]; then
     python3 -m venv "$AMBIENTE"
 fi
 "$AMBIENTE/bin/python" -m pip install --upgrade pip >/dev/null
-"$AMBIENTE/bin/python" -m pip install "$PROGETTO[dev]" "pyinstaller==6.22.3"
+"$AMBIENTE/bin/python" -m pip install "$SORGENTE[dev]" "pyinstaller==6.22.3"
 
 PASSO="2/4"
 echo "2/4 Eseguo i test su questo Mac..."
-QT_QPA_PLATFORM=offscreen "$AMBIENTE/bin/python" -m pytest -q -p no:cacheprovider
+(cd "$SORGENTE" && QT_QPA_PLATFORM=offscreen "$AMBIENTE/bin/python" -m pytest -q -p no:cacheprovider)
 
 PASSO="3/4"
 echo "3/4 Costruisco Discoteca.app..."
 "$AMBIENTE/bin/python" -m PyInstaller --noconfirm --clean --name Discoteca --windowed \
     --collect-data discoteca --osx-bundle-identifier org.discoteca.app \
     --workpath "$LAVORO/build" --distpath "$LAVORO/dist" --specpath "$LAVORO" \
-    "$PROGETTO/packaging/discoteca_avvio.py"
+    "$SORGENTE/packaging/discoteca_avvio.py"
 
 PASSO="4/4"
 echo "4/4 Verifico il pacchetto..."
