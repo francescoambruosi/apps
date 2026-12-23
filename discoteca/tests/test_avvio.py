@@ -50,7 +50,33 @@ def test_script_di_costruzione_macos():
     testo = script.read_text(encoding="utf-8")
     assert testo.startswith("#!/bin/bash")
     assert "pyinstaller==6.22.3" in testo and "--verifica" in testo and "pytest" in testo
+    # Ambiente e costruzione sul disco interno: una cartella di progetto copiata altrove o su un
+    # disco esterno (exFAT) non deve portarsi dietro un ambiente Python rotto.
+    assert 'LAVORO="$HOME/Library/Caches/Discoteca-costruzione"' in testo
+    assert "--workpath" in testo and "--distpath" in testo and "--specpath" in testo
+    # PyInstaller chiamato tramite Python, mai tramite lo script con il percorso scritto dentro.
+    assert "-m PyInstaller" in testo and "bin/pyinstaller" not in testo
+    assert "rm -rf \"$AMBIENTE\"" in testo
     assert_eseguibile(script)
+
+
+def test_script_di_costruzione_ricrea_ambiente_rotto(tmp_path):
+    """Il controllo dell'ambiente, estratto dallo script, scarta un ambiente copiato da altrove."""
+    testo = (RADICE / "scripts" / "costruisci_macos.command").read_text(encoding="utf-8")
+    inizio = testo.index("# --- controllo ambiente")
+    fine = testo.index("# --- fine controllo ambiente")
+    controllo = testo[inizio:fine]
+    ambiente = tmp_path / "venv"
+    (ambiente / "bin").mkdir(parents=True)
+    # Un "python" che dichiara di vivere in un'altra cartella, come un ambiente copiato.
+    finto = ambiente / "bin" / "python"
+    finto.write_text("#!/bin/sh\necho /Users/altro/apps-main 2/venv\n")
+    finto.chmod(0o755)
+    esito = subprocess.run(["bash", "-c", f'AMBIENTE="{ambiente}"\n{controllo}\necho FINE'],
+                           capture_output=True, text=True)
+    assert esito.returncode == 0, esito.stderr
+    assert "ricreo" in esito.stdout.lower()
+    assert not ambiente.exists()
 
 
 def assert_eseguibile(script):

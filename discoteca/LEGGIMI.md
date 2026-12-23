@@ -40,8 +40,12 @@ Dati, copertine, backup e token sono nella stessa cartella dati usata dagli scri
 
 **Costruire l'app sul proprio Mac** (se il pacchetto da GitHub manca o non parte):
 dopo aver installato Python (punto 1), clic destro su `scripts/costruisci_macos.command`
-→ Apri. In qualche minuto lo script esegue i test, costruisce `dist/Discoteca.app` e la
-verifica. Un'app costruita sul proprio Mac non mostra l'avviso di sicurezza al primo avvio.
+→ Apri. In qualche minuto lo script esegue i test, costruisce Discoteca.app e la verifica;
+alla fine apre la finestra con l'app pronta, da trascinare in Applicazioni (chiudi prima
+Discoteca se è aperta). Una copia compressa resta in `Discoteca-macOS.zip`. Il lavoro si
+svolge sul disco interno, in `~/Library/Caches/Discoteca-costruzione`: il progetto può stare
+anche su un disco esterno. Un'app costruita sul proprio Mac non mostra l'avviso di sicurezza
+al primo avvio.
 
 Se preferisci partire da Python, segui i punti 1 e 2.
 

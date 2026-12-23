@@ -1,8 +1,15 @@
 #!/bin/bash
 # Costruisce Discoteca.app su questo Mac, con lo stesso procedimento usato su GitHub:
 # test, costruzione con PyInstaller, verifica del pacchetto. Serve Python 3.12+ da python.org.
-# Il risultato è in dist/Discoteca.app (e Discoteca-macOS.zip) dentro la cartella discoteca.
+#
+# L'ambiente Python e la costruzione stanno sul disco interno, in
+# ~/Library/Caches/Discoteca-costruzione: così il progetto può stare anche su un disco esterno
+# o essere copiato altrove senza portarsi dietro un ambiente che non funziona più.
+# Il risultato è Discoteca-macOS.zip, nella cartella discoteca del progetto.
 cd "$(dirname "$0")/.." || exit 1
+PROGETTO="$(pwd)"
+LAVORO="$HOME/Library/Caches/Discoteca-costruzione"
+AMBIENTE="$LAVORO/ambiente"
 set -e
 PASSO="avvio"
 # Se un passo fallisce, lo script lo dice e aspetta: la finestra non si chiude in silenzio.
@@ -13,32 +20,51 @@ if ! command -v python3 >/dev/null 2>&1; then
     read -r -p "Premi Invio per chiudere."
     exit 1
 fi
+mkdir -p "$LAVORO"
 
 PASSO="1/4"
-echo "1/4 Preparo un ambiente separato per la costruzione (.venv-costruzione)..."
-python3 -m venv .venv-costruzione
-.venv-costruzione/bin/python -m pip install --upgrade pip >/dev/null
-.venv-costruzione/bin/python -m pip install ".[dev]" "pyinstaller==6.22.3"
+echo "1/4 Preparo l'ambiente di costruzione ($AMBIENTE)..."
+# --- controllo ambiente
+# Un ambiente creato in un'altra cartella (o rimasto a metà) non si ripara: si ricrea da capo.
+if [ -d "$AMBIENTE" ]; then
+    PREFISSO="$("$AMBIENTE/bin/python" -c 'import sys; print(sys.prefix)' 2>/dev/null || true)"
+    if [ "$PREFISSO" != "$AMBIENTE" ]; then
+        echo "    L'ambiente esistente non è utilizzabile: lo ricreo."
+        rm -rf "$AMBIENTE"
+    fi
+fi
+# --- fine controllo ambiente
+if [ ! -d "$AMBIENTE" ]; then
+    python3 -m venv "$AMBIENTE"
+fi
+"$AMBIENTE/bin/python" -m pip install --upgrade pip >/dev/null
+"$AMBIENTE/bin/python" -m pip install "$PROGETTO[dev]" "pyinstaller==6.22.3"
 
 PASSO="2/4"
 echo "2/4 Eseguo i test su questo Mac..."
-QT_QPA_PLATFORM=offscreen .venv-costruzione/bin/python -m pytest -q
+QT_QPA_PLATFORM=offscreen "$AMBIENTE/bin/python" -m pytest -q -p no:cacheprovider
 
 PASSO="3/4"
 echo "3/4 Costruisco Discoteca.app..."
-.venv-costruzione/bin/pyinstaller --noconfirm --clean --name Discoteca --windowed \
+"$AMBIENTE/bin/python" -m PyInstaller --noconfirm --clean --name Discoteca --windowed \
     --collect-data discoteca --osx-bundle-identifier org.discoteca.app \
-    packaging/discoteca_avvio.py
+    --workpath "$LAVORO/build" --distpath "$LAVORO/dist" --specpath "$LAVORO" \
+    "$PROGETTO/packaging/discoteca_avvio.py"
 
 PASSO="4/4"
 echo "4/4 Verifico il pacchetto..."
 PROVA="$(mktemp -d)"
-DISCOTECA_DATI="$PROVA" dist/Discoteca.app/Contents/MacOS/Discoteca --verifica
+DISCOTECA_DATI="$PROVA" "$LAVORO/dist/Discoteca.app/Contents/MacOS/Discoteca" --verifica
 test -f "$PROVA/discoteca.sqlite"
 rm -rf "$PROVA"
-ditto -c -k --keepParent dist/Discoteca.app Discoteca-macOS.zip
+rm -f "$PROGETTO/Discoteca-macOS.zip"
+ditto -c -k --keepParent "$LAVORO/dist/Discoteca.app" "$PROGETTO/Discoteca-macOS.zip"
 
 echo
-echo "Fatto: $(pwd)/dist/Discoteca.app"
-echo "Trascinala nella cartella Applicazioni."
+echo "Fatto."
+echo "- Programma pronto: $LAVORO/dist/Discoteca.app"
+echo "- Copia compressa:  $PROGETTO/Discoteca-macOS.zip"
+echo "Chiudi Discoteca se è aperta, poi trascina Discoteca.app (nella finestra che si apre)"
+echo "nella cartella Applicazioni e scegli Sostituisci."
+open -R "$LAVORO/dist/Discoteca.app" || true
 read -r -p "Premi Invio per chiudere."
