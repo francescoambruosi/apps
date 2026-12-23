@@ -15,11 +15,11 @@ SORGENTE="$LAVORO/sorgente"
 set -e
 PASSO="avvio"
 # Se un passo fallisce, lo script lo dice e aspetta: la finestra non si chiude in silenzio.
-trap 'echo; echo "*** Costruzione interrotta al passo: $PASSO"; echo "Copia le righe qui sopra e mandale a chi ti assiste."; read -r -p "Premi Invio per chiudere."' ERR
+trap 'echo; echo "*** Costruzione interrotta al passo: $PASSO"; echo "Copia le righe qui sopra e mandale a chi ti assiste."; read -r -p "Premi Invio per chiudere." || true' ERR
 
 if ! command -v python3 >/dev/null 2>&1; then
     echo "Python non trovato. Installalo da https://www.python.org/downloads/"
-    read -r -p "Premi Invio per chiudere."
+    read -r -p "Premi Invio per chiudere." || true
     exit 1
 fi
 mkdir -p "$LAVORO"
@@ -92,4 +92,4 @@ echo "- Copia compressa:  $PROGETTO/Discoteca-macOS.zip"
 echo "Chiudi Discoteca se è aperta, poi trascina Discoteca.app (nella finestra che si apre)"
 echo "nella cartella Applicazioni e scegli Sostituisci."
 open -R "$LAVORO/dist/Discoteca.app" || true
-read -r -p "Premi Invio per chiudere."
+read -r -p "Premi Invio per chiudere." || true

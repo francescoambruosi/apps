@@ -60,6 +60,9 @@ def test_script_di_costruzione_macos():
     # Si installa, si collauda e si costruisce dalla copia sul disco interno.
     assert '"$SORGENTE[dev]"' in testo and '"$SORGENTE/packaging/discoteca_avvio.py"' in testo
     assert '"$PROGETTO[dev]"' not in testo
+    # "Premi Invio" senza tastiera (avvio da un altro programma) non è un errore di costruzione.
+    attese = [r for r in testo.splitlines() if "read -r -p" in r]
+    assert attese and all("|| true" in r for r in attese), attese
     assert_eseguibile(script)
 
 
